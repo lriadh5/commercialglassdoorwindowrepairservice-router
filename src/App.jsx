@@ -251,7 +251,19 @@ const P = {
   sh_repair3: "/images/sh_repair3.jpg",
   sh_gal1: "/images/sh_gal1.jpg",
   sh_gal2: "/images/sh_gal2.jpg",
-  sh_gal3: "/images/sh_gal3.jpg"
+  sh_gal3: "/images/sh_gal3.jpg",
+  // Real completed-job photos (not the generic rotating pool above), added
+  // for the commercial-glass-door-repair conversion rebuild.
+  real_door_entrance1: "/images/real-commercial-door-entrance-bronze-1.jpg",
+  real_door_entrance2: "/images/real-commercial-door-entrance-bronze-2.jpg",
+  real_door_storefront1: "/images/real-commercial-door-storefront-repair-1.jpg",
+  real_door_closer_bracket1: "/images/real-door-closer-bracket-1.jpg",
+  real_door_closer_install1: "/images/real-door-closer-install-1.jpg",
+  real_door_closer_install2: "/images/real-door-closer-install-2.jpg",
+  real_door_closer_lcn1: "/images/real-door-closer-lcn-1.jpg",
+  real_service_van1: "/images/real-service-van-1.jpg",
+  real_glass_wall1: "/images/real-glass-wall-partition-1.jpg",
+  real_glass_wall2: "/images/real-glass-wall-partition-2.jpg",
 };
 
 // Every photo in public/images/ has a matching .webp (same basename) baked
@@ -705,6 +717,9 @@ const css = `
   /* STICKY CALL BAR - mobile only */
   .sticky-call{display:none;position:fixed;bottom:0;left:0;right:0;z-index:998;background:#0F4C81;color:#fff;text-align:center;padding:13px 16px;font-family:'Barlow Condensed',sans-serif;font-size:19px;font-weight:900;box-shadow:0 -3px 16px rgba(0,0,0,0.25);}
   .sticky-call a{color:#FFD700;}
+  .sticky-call-split{display:none;align-items:stretch;gap:10px;padding:10px 12px;text-align:center;}
+  .sticky-call-split a{flex:1;color:#fff;background:rgba(255,255,255,0.12);border-radius:6px;padding:8px 6px;font-size:16px;}
+  .sticky-call-split a:first-child{background:#FFD700;color:#0F4C81;}
 
   /* HERO */
   .hero{background:linear-gradient(135deg,#0F4C81 0%,#1a3a5c 60%,#0a2a45 100%);color:#fff;padding:70px 20px;position:relative;overflow:hidden;}
@@ -884,6 +899,7 @@ const css = `
     .hamburger{display:flex!important;}
     .mob-call-btn{display:block!important;}
     .sticky-call{display:block!important;}
+    .sticky-call.sticky-call-split{display:flex!important;}
     main{padding-bottom:58px;}
 
     .header-inner{padding:8px 10px;}
@@ -1094,8 +1110,9 @@ function Header({ setPage, currentPage }) {
       </div>
 
       {/* STICKY CALL BAR - mobile only */}
-      <div className="sticky-call">
-        <a href={PHONE_HREF}>📞 Tap to Call — Free Estimate: (202) 929-2890</a>
+      <div className="sticky-call sticky-call-split">
+        <a href={PHONE_HREF}>📞 Call {PHONE}</a>
+        <Link to="/contact">Free Estimate</Link>
       </div>
     </>
   );
@@ -1537,6 +1554,297 @@ function ServicePage({ svc, setPage }) {
   );
 }
 
+// Reusable FAQ data for the commercial-glass-door-repair page; also drives
+// the FAQPage schema below so on-page copy and structured data can't drift.
+const FAQ_COMMERCIAL_GLASS_DOOR_REPAIR = [
+  {
+    q: "What does commercial glass door repair usually cost?",
+    a: "Cost depends on the door type, glass type (tempered, laminated, or insulated), and whether hardware like a closer or pivot needs replacing alongside the glass. Because every storefront and entry system is different, we provide a free, no-obligation on-site estimate before any work begins rather than quoting a price sight-unseen.",
+  },
+  {
+    q: "How fast can you get someone out to repair a commercial glass door?",
+    a: "Same-day service is available for most requests in Northern Virginia, Washington DC, and Maryland, especially when a door is unsecured or a business is losing use of an entrance. Call ahead so we can confirm availability and bring the right glass and hardware for your door.",
+  },
+  {
+    q: "Do you offer after-hours or emergency commercial glass door repair?",
+    a: "Yes. We run a 24/7 emergency line for broken or shattered commercial glass doors, including after-hours board-up to secure the opening until full glass replacement can be completed.",
+  },
+  {
+    q: "Should a damaged commercial glass door be repaired or replaced?",
+    a: "It depends on the damage. A cracked seal, failing closer, or misaligned hinge is often a straightforward repair. A shattered panel, severely pitted tempered glass, or a frame that's been forced usually calls for replacement. We'll inspect the door on-site and give you a straight answer, not an upsell.",
+  },
+  {
+    q: "Do you work with property managers and facilities teams?",
+    a: "Yes. We regularly work directly with property managers, facilities staff, and ownership groups across retail, office, and multi-tenant commercial buildings, and can coordinate scheduling and invoicing to fit how your property handles vendor work.",
+  },
+  {
+    q: "What areas do you serve for commercial glass door repair?",
+    a: "We serve commercial properties throughout Northern Virginia, Washington DC, and Maryland, including Alexandria, Arlington, Fairfax, McLean, Tysons, Bethesda, and the surrounding communities listed below.",
+  },
+  {
+    q: "What types of glass do you install in commercial doors?",
+    a: "We work with tempered glass (standard for most commercial entry doors), laminated glass (added security and sound control), and insulated glass units for doors that separate conditioned interior space from the outside.",
+  },
+  {
+    q: "Do you repair all commercial door brands and hardware?",
+    a: "Yes. We service all major commercial door and hardware brands, including aluminum storefront systems, frameless/Herculite doors, and door closer brands like LCN, Norton, and Dorma.",
+  },
+];
+
+// Hidden by default until real Google reviews are pasted in — set
+// SHOW_REVIEWS to true (and populate `reviews`) to turn this section on.
+// Deliberately not populated here: no placeholder or invented reviews.
+const SHOW_REVIEWS = false;
+function ReviewsSection({ reviews = [] }) {
+  if (!SHOW_REVIEWS || reviews.length === 0) return null;
+  return (
+    <>
+      <h2>What Customers Say</h2>
+      <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
+        {reviews.map((r, i) => (
+          <div key={i} style={{ border: "1px solid #e0e8f0", borderRadius: 6, padding: 16 }}>
+            <p style={{ fontWeight: 700, marginBottom: 4 }}>{"★".repeat(r.rating)} {r.author}</p>
+            <p style={{ fontSize: 13 }}>{r.text}</p>
+          </div>
+        ))}
+      </div>
+    </>
+  );
+}
+
+// Bespoke, content-heavy page for this one high-value keyword -- kept
+// separate from the shared ServicePage (used by the other ~13 commercial/
+// residential service hubs) so expanding this page's content, schema, and
+// photos can't regress any of the others.
+function CommercialGlassDoorRepairPage({ svc, setPage }) {
+  const crumbs = [{ label: "Home", to: "/" }, { label: "Commercial Glass Services", to: "/#commercial-glass-services" }, { label: svc.name, to: `/service/${svc.key}` }];
+  const featuredLocations = pickRotated(generatedByService[svc.key] || [], 8, svc.key);
+  const otherServices = pickRotated(ALL_SERVICES.filter(s => s.key !== svc.key), 5, svc.key);
+
+  useSEO({
+    title: "Commercial Glass Door Repair | Same-Day Service NoVA, DC & MD | (202) 929-2890",
+    description: "Commercial glass door repair across Northern Virginia, Washington DC, and Maryland — storefront, entry, and interior glass doors. Licensed, insured, same-day service. Free estimates.",
+    path: `/service/${svc.key}`,
+  });
+  useJsonLd([
+    breadcrumbJsonLd(crumbs),
+    {
+      "@context": "https://schema.org",
+      "@type": "LocalBusiness",
+      name: COMPANY,
+      telephone: PHONE,
+      url: SITE,
+      areaServed: ["Northern Virginia", "Washington, DC", "Maryland"],
+    },
+    {
+      "@context": "https://schema.org",
+      "@type": "Service",
+      serviceType: svc.name,
+      name: svc.name,
+      description: svc.desc,
+      provider: { "@type": "LocalBusiness", name: COMPANY, telephone: PHONE, url: SITE },
+      areaServed: CITIES.map(c => `${c.name}, ${c.state}`),
+      url: `${SITE}${withSlash(`/service/${svc.key}`)}`,
+    },
+    {
+      "@context": "https://schema.org",
+      "@type": "FAQPage",
+      mainEntity: FAQ_COMMERCIAL_GLASS_DOOR_REPAIR.map(f => ({
+        "@type": "Question",
+        name: f.q,
+        acceptedAnswer: { "@type": "Answer", text: f.a },
+      })),
+    },
+  ]);
+
+  const InlineCTA = ({ label = "Need commercial glass door repair?" }) => (
+    <div className="cta-section" style={{ margin: "28px 0" }}>
+      <div className="container">
+        <h2>{label}</h2>
+        <p>Call now for a fast, free estimate — same-day service available.</p>
+        <div className="cta-btns">
+          <a href={PHONE_HREF} className="btn-primary">📞 {PHONE}</a>
+          <Link to="/contact" className="btn-secondary">Get Free Estimate</Link>
+        </div>
+      </div>
+    </div>
+  );
+
+  return (
+    <>
+      <div className="page-hero">
+        <div className="container">
+          <Breadcrumbs items={crumbs} />
+          <h1>Commercial Glass Door Repair in Northern Virginia, DC &amp; Maryland</h1>
+          <p>Cracked, shattered, or fogged commercial glass door? We repair and replace storefront, entry, and interior commercial glass doors across Northern Virginia, Washington DC, and Maryland, with same-day service available and a free on-site estimate before any work begins.</p>
+          <div className="cta-btns" style={{ marginTop: 16 }}>
+            <a href={PHONE_HREF} className="btn-primary">📞 {PHONE}</a>
+            <Link to="/contact" className="btn-secondary">Get Free Estimate</Link>
+          </div>
+        </div>
+      </div>
+
+      <section className="section">
+        <div className="container">
+          <div className="service-content">
+            <div className="service-body">
+
+              <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12, marginBottom: 28 }}>
+                <PhotoBox label="Commercial glass entrance door repair, Washington DC" style={{ minHeight: 200, borderRadius: 8 }} src={P.real_door_entrance1} />
+                <PhotoBox label="Storefront glass door repair in progress, Northern Virginia" style={{ minHeight: 200, borderRadius: 8 }} src={P.real_door_storefront1} />
+              </div>
+
+              <h2>Types of Commercial Glass Doors We Repair</h2>
+              <p>Commercial properties use several different glass door systems, and each one has its own failure points and repair approach. We work on:</p>
+              <ul>
+                <li><strong>Aluminum-frame storefront doors</strong> — the most common commercial entry system, with glass set into an aluminum frame and perimeter hardware.</li>
+                <li><strong>Frameless / Herculite all-glass doors</strong> — heavy tempered-glass doors with minimal metal framing, common in upscale retail and office lobbies.</li>
+                <li><strong>Tempered glass entry doors</strong> — standard safety glass required by code for most commercial entrances.</li>
+                <li><strong>Sliding and automatic commercial glass doors</strong> — including track-mounted and automatic-operator systems in higher-traffic entrances.</li>
+              </ul>
+              <p>Which approach makes sense — repair or full replacement — comes down to the glass type, the age and condition of the frame, and whether the door still meets current code requirements for safety glazing. We walk through those factors with you on-site rather than defaulting to the most expensive option.</p>
+
+              <h2>Common Commercial Glass Door Repairs</h2>
+              <p>Most service calls fall into one of a few categories:</p>
+              <ul>
+                <li>Shattered or cracked glass panel replacement</li>
+                <li>Door closer repair and replacement</li>
+                <li>Pivots and continuous (piano) hinges</li>
+                <li>Locks, panic bars, and other entry hardware</li>
+                <li>Misaligned or dragging doors that won't close or latch properly</li>
+                <li>Worn or damaged weatherstripping and seals</li>
+              </ul>
+              <p>A damaged commercial entry isn't just a cosmetic issue — it's a security gap and a liability risk for employees, customers, and anyone passing by. A door that won't latch, a cracked panel that's a few degrees from failing, or a closer that's stopped working all need attention quickly, which is why we prioritize commercial calls over routine scheduling whenever a door can't be properly secured.</p>
+
+              <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12, margin: "24px 0" }}>
+                <PhotoBox label="Commercial door closer repair, LCN hardware" style={{ minHeight: 180, borderRadius: 8 }} src={P.real_door_closer_lcn1} />
+                <PhotoBox label="Door closer installation on commercial glass entrance" style={{ minHeight: 180, borderRadius: 8 }} src={P.real_door_closer_install1} />
+              </div>
+
+              <InlineCTA />
+
+              <h2>Emergency Board-Up &amp; Same-Day Glass Replacement</h2>
+              <p>A shattered commercial glass door is a security and liability risk the moment it happens. Our <Link to="/service/emergency-boardup">emergency board-up service</Link> secures the opening right away, and in most cases we can complete same-day glass replacement once the correct glass is on hand, so your business isn't left exposed overnight.</p>
+
+              <h2>How It Works</h2>
+              <ol>
+                <li><strong>Call</strong> — reach us at {PHONE} and describe the door and the damage.</li>
+                <li><strong>On-site estimate</strong> — a technician inspects the door in person and gives you a free, no-obligation estimate before any work starts.</li>
+                <li><strong>Repair</strong> — we complete the repair or replacement, test the door, and confirm it's secure and operating correctly before we leave.</li>
+              </ol>
+              <p>Most commercial glass door repairs are completed in a single visit. If a specific glass size or hardware part needs to be special-ordered, we'll secure the opening in the meantime so the property isn't left exposed while we wait on the part.</p>
+
+              <h2>Why Choose Us?</h2>
+              <ul>
+                <li><strong>15+ years of commercial glass and door experience</strong> across Northern Virginia, DC, and Maryland</li>
+                <li><strong>Licensed and fully insured</strong>, so property managers and ownership groups can bring us in with confidence</li>
+                <li><strong>Mobile service</strong> — our technicians come to your property with the glass and hardware needed for most common jobs</li>
+                <li><strong>All commercial door brands and hardware serviced</strong>, including aluminum storefront systems and major closer manufacturers</li>
+                <li><strong>Same-day service available</strong> for most requests, with priority given to doors that can't be secured</li>
+                <li><strong>Free, no-obligation on-site estimates</strong> — you'll know the cost before any work begins</li>
+              </ul>
+
+              <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12, margin: "24px 0" }}>
+                <PhotoBox label="Service van arriving for a commercial glass door repair job" style={{ minHeight: 180, borderRadius: 8 }} src={P.real_service_van1} />
+                <PhotoBox label="Close-up of commercial door closer hardware bracket" style={{ minHeight: 180, borderRadius: 8 }} src={P.real_door_closer_bracket1} />
+              </div>
+
+              <h2>Industries We Serve</h2>
+              <p>We repair commercial glass doors for a wide range of property types throughout Northern Virginia, Washington DC, and Maryland — anywhere a glass entrance needs to stay secure and presentable for customers, patients, students, or tenants.</p>
+              <ul>
+                <li><strong>Retail</strong> — storefront entries where a damaged door directly affects foot traffic and sales</li>
+                <li><strong>Restaurants</strong> — front-of-house entries that need to look clean and welcoming every service</li>
+                <li><strong>Office buildings</strong> — lobby and suite-entry doors for single-tenant and multi-tenant properties</li>
+                <li><strong>Property managers</strong> — ongoing glass and door maintenance across a portfolio of commercial properties</li>
+                <li><strong>Medical and dental offices</strong> — entries that need to stay secure, accessible, and presentable for patients</li>
+                <li><strong>Schools</strong> — entry security and glazing that meets facility safety requirements</li>
+              </ul>
+
+              <InlineCTA label="Ready to schedule a repair?" />
+
+              <h2>Service Areas</h2>
+              <p>We provide commercial glass door repair throughout Northern Virginia, Washington DC, and Maryland, including:</p>
+              <div style={{ display: "flex", flexWrap: "wrap", gap: 8, marginTop: 12 }}>
+                {CITIES.map(c => (
+                  <Link key={c.key} to={`/city/${c.key}`} style={{ background: "#F0F7FF", color: "#0F4C81", padding: "6px 14px", borderRadius: 20, fontSize: 12, fontWeight: 700, cursor: "pointer", border: "1px solid #c5dff8" }}>{c.name}</Link>
+                ))}
+              </div>
+
+              {featuredLocations.length > 0 && (
+                <>
+                  <h2 style={{ marginTop: 32 }}>Commercial Glass Door Repair — Featured Locations</h2>
+                  <p>Local guides for commercial glass door repair in these communities:</p>
+                  <div style={{ display: "flex", flexDirection: "column", gap: 8, marginTop: 12 }}>
+                    {featuredLocations.map(p => (
+                      <Link key={p.slug} to={`/pages/${p.slug}`} style={{ padding: "12px 16px", border: "1px solid #e0e8f0", borderRadius: 6, cursor: "pointer", fontSize: 13, fontWeight: 600, color: "#0F4C81", display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+                        {p.title} <span style={{ color: "#1E88E5" }}>→</span>
+                      </Link>
+                    ))}
+                  </div>
+                </>
+              )}
+
+              <h2 style={{ marginTop: 32 }}>Frequently Asked Questions</h2>
+              <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
+                {FAQ_COMMERCIAL_GLASS_DOOR_REPAIR.map((f, i) => (
+                  <details key={i} style={{ border: "1px solid #e0e8f0", borderRadius: 6, padding: "12px 16px" }}>
+                    <summary style={{ fontWeight: 700, cursor: "pointer" }}>{f.q}</summary>
+                    <p style={{ marginTop: 8, fontSize: 14 }}>{f.a}</p>
+                  </details>
+                ))}
+              </div>
+
+              <ReviewsSection />
+
+              <h2 style={{ marginTop: 32 }}>Related Services</h2>
+              <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+                {otherServices.map(s => (
+                  <Link key={s.key} to={`/service/${s.key}`} style={{ padding: "12px 16px", border: "1px solid #e0e8f0", borderRadius: 6, cursor: "pointer", fontSize: 13, fontWeight: 600, color: "#0F4C81", display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+                    {s.name} <span style={{ color: "#1E88E5" }}>→</span>
+                  </Link>
+                ))}
+              </div>
+            </div>
+
+            <div className="sidebar">
+              <div className="sidebar-card">
+                <h3>Get a Free Estimate</h3>
+                <a href={PHONE_HREF} className="ph-big">{PHONE}</a>
+                <p style={{ fontSize: 12, color: "rgba(255,255,255,0.7)", marginBottom: 16 }}>Free Estimates • Fast Response • Same-Day Available</p>
+                <Link to="/contact" className="btn-secondary" style={{ display: "block", textAlign: "center", marginBottom: 16 }}>Request Estimate</Link>
+                <ul className="sidebar-list">
+                  <li>Licensed &amp; Insured</li>
+                  <li>No Hidden Fees</li>
+                  <li>All Brands Serviced</li>
+                  <li>24/7 Emergency Line</li>
+                  <li>Serving All of NoVA, DC &amp; MD</li>
+                </ul>
+              </div>
+              <div className="sidebar-card" style={{ background: "#1a2332" }}>
+                <h3>Service Areas</h3>
+                <div className="cities-list">
+                  {CITIES.map(c => <Link key={c.key} to={`/city/${c.key}`}>{c.name}</Link>)}
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <div className="cta-section">
+        <div className="container">
+          <h2>Need Commercial Glass Door Repair?</h2>
+          <p>Call now for a fast, free estimate. We serve all of Northern Virginia, Washington DC, and Maryland.</p>
+          <div className="cta-btns">
+            <a href={PHONE_HREF} className="btn-primary">📞 {PHONE}</a>
+            <Link to="/contact" className="btn-secondary">Request Estimate</Link>
+          </div>
+        </div>
+      </div>
+    </>
+  );
+}
+
 function CityPage({ city, setPage }) {
   const featuredServices = pickRotated(generatedByCity[city.key] || [], 6, city.key);
   const sameState = CITIES.filter(c => c.key !== city.key && c.state === city.state);
@@ -1610,6 +1918,7 @@ function CityPage({ city, setPage }) {
                 <li>Hundreds of completed jobs in {city.name} and surrounding area</li>
               </ul>
               <p>Ready to get started? <Link to="/contact">Request a free quote</Link> for your {city.name} property, or call us for 24/7 <Link to="/service/emergency-boardup">emergency glass repair</Link>.</p>
+              <p>If a storefront or entry door is the issue, our <Link to="/service/commercial-glass-door-repair">commercial glass door repair</Link> team serves {city.name} businesses with same-day service and free on-site estimates.</p>
 
               {featuredServices.length > 0 && (
                 <>
@@ -2468,6 +2777,7 @@ function FoggyCityPage({ city, setPage }) {
 function ServiceRoute({ setPage }) {
   const { key } = useParams();
   const svc = ALL_SERVICES.find(s => s.key === key) || ALL_SERVICES[0];
+  if (svc.key === "commercial-glass-door-repair") return <CommercialGlassDoorRepairPage svc={svc} setPage={setPage} />;
   return <ServicePage svc={svc} setPage={setPage} />;
 }
 
@@ -2809,6 +3119,23 @@ export default function App() {
   const currentPage = pathToPageType(location.pathname);
 
   useEffect(() => { window.scrollTo(0, 0); }, [location.pathname]);
+
+  // Fires a GA4 phone_call_click event for every tel: link sitewide, present
+  // and future, via one delegated listener rather than an onClick on each
+  // of the ~20 call-to-action links scattered across every page template.
+  useEffect(() => {
+    const handler = (e) => {
+      const link = e.target.closest('a[href^="tel:"]');
+      if (link && typeof window.gtag === "function") {
+        window.gtag("event", "phone_call_click", {
+          link_url: link.getAttribute("href"),
+          page_path: window.location.pathname,
+        });
+      }
+    };
+    document.addEventListener("click", handler);
+    return () => document.removeEventListener("click", handler);
+  }, []);
 
   const [showTop, setShowTop] = useState(false);
   useEffect(() => {
