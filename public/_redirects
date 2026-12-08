@@ -7,36 +7,26 @@
 # has indexed. Redirects to the current page covering the same service+city.
 /commercial-storefront-glass-installation-alexandria-va.html   /pages/storefront-glass-repair-alexandria/   301!
 
-# Every route's canonical tag, sitemap entry, and internal link already point
-# at the trailing-slash form (see withSlash() in scripts/prerender-seo.js and
-# src/App.jsx) -- but nothing previously forced the bare path to redirect
-# there at the HTTP level, so Netlify served identical content at both paths
-# with 200 OK. Google Search Console confirmed both forms indexed and
-# reporting impressions separately for these pages. These explicit 301s give
-# each pair one canonical URL instead of waiting on Google to reconcile two
-# live 200s on its own.
+# There used to be an explicit list of forced (!) bare-path -> slash-path
+# redirects here for a dozen specific legacy-indexed pages (city/arlington,
+# city/tysons, service/aluminum-storefront, etc). Removed entirely: it was
+# causing those exact pages' CANONICAL, already-slashed URLs to redirect to
+# themselves forever (confirmed live via curl -- "Too many redirects"),
+# because Netlify's `!` force flag makes the redirect rule override the real
+# static file at that path, and the matcher does not distinguish the bare
+# path from the slash path. That bug predates this comment and is unrelated
+# to the :placeholder mistake described in PR history -- it was there the
+# whole time the explicit list existed, just never hit, because the only
+# thing that could trigger it is a request for the already-slashed path.
 #
-# IMPORTANT: do NOT replace this explicit list with a `:placeholder` pattern
-# like `/city/:city  /city/:city/  301!` -- that was tried once and caused a
-# site-wide infinite redirect loop in production: Netlify's _redirects
-# matcher ignores the trailing slash when matching, so a `:placeholder` FROM
-# pattern with no trailing slash matches the ALREADY-slashed URL too, and
-# redirects it to itself forever. Netlify's own static-asset server already
-# 301s every bare path to its slash form automatically (confirmed live, for
-# every /city|/foggy-city|/pages|/service URL, not just the ones below) --
-# these explicit entries exist only for the specific legacy pages Google had
-# indexed both ways; there is no safe general-pattern version of this rule.
-/city/springfield                                  /city/springfield/                                  301!
-/city/arlington                                     /city/arlington/                                     301!
-/city/chantilly                                     /city/chantilly/                                     301!
-/city/fallschurch                                   /city/fallschurch/                                   301!
-/city/tysons                                        /city/tysons/                                        301!
-/service/storefront-door-repair                     /service/storefront-door-repair/                     301!
-/service/commercial-window-replacement              /service/commercial-window-replacement/              301!
-/service/aluminum-storefront                        /service/aluminum-storefront/                        301!
-/pages/tempered-glass-storefront-arlington          /pages/tempered-glass-storefront-arlington/          301!
-/pages/glass-curtain-wall-repair-arlington          /pages/glass-curtain-wall-repair-arlington/          301!
-/pages/office-glass-alexandria                      /pages/office-glass-alexandria/                      301!
-/pages/storefront-glass-repair-arlington            /pages/storefront-glass-repair-arlington/            301!
+# No replacement rule is needed: Netlify's own static-asset server already
+# 301s every bare path to its slash form automatically whenever it resolves
+# to `<path>/index.html` (confirmed live for every /city|/foggy-city|/pages
+# |/service URL on this site, not just the ones that used to be listed
+# here). That behavior has no `!` flag, so it never shadows the real static
+# file -- which is exactly why it doesn't loop. If a specific legacy URL
+# ever needs a FORCED redirect again (because it no longer resolves to a
+# real file at all, unlike the pages above), route that one URL to a
+# genuinely different destination path, never to its own slash form.
 
 /*              /404.html       404
