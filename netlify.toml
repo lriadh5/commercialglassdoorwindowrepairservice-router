@@ -12,6 +12,11 @@
   [headers.values]
     Content-Type = "text/plain; charset=utf-8"
 
+[[headers]]
+  for = "/llms.txt"
+  [headers.values]
+    Content-Type = "text/plain; charset=utf-8"
+
 
 # Every real route (/, /service/*, /city/*, /foggy-city/*, /pages/*, /blog*,
 # /gallery, /contact, /foggy-window) has its own static index.html written

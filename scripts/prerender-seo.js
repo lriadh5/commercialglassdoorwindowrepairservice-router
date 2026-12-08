@@ -67,6 +67,13 @@ function pickRotated(list, count, seedKey) {
   const start = hashString(seedKey) % list.length;
   return Array.from({ length: n }, (_, i) => list[(start + i) % list.length]);
 }
+// Mirrors App.jsx's nearestCities exactly.
+function nearestCities(city, allCities, count = 3) {
+  const others = allCities.filter(c => c.key !== city.key);
+  const sameCounty = others.filter(c => c.county === city.county).sort((a, b) => a.key.localeCompare(b.key));
+  const sameState = others.filter(c => c.county !== city.county && c.state === city.state).sort((a, b) => a.key.localeCompare(b.key));
+  return [...sameCounty, ...sameState].slice(0, count);
+}
 
 if (!existsSync(templatePath)) {
   console.error(`prerender-seo: ${templatePath} not found -- did vite build run first?`);
@@ -122,7 +129,7 @@ const DATA_NAMES = [
   "CITIES", "COMMERCIAL_SERVICES", "RESIDENTIAL_SERVICES", "SHOWER_SERVICES",
   "FOGGY_CITIES", "FOGGY_FAQS", "BLOG_POSTS", "WHY_CHOOSE_FACTS",
   "COMPANY", "COMPANY_SHORT", "PHONE", "PHONE_HREF", "MAX_TITLE_LEN",
-  "FAQ_COMMERCIAL_GLASS_DOOR_REPAIR",
+  "FAQ_COMMERCIAL_GLASS_DOOR_REPAIR", "FAQ_COMMERCIAL_DOOR", "FAQ_HOMEPAGE",
 ];
 const declarations = DATA_NAMES
   .map(name => `const ${name} = ${extractConstSource(appSource, name)};`)
@@ -136,8 +143,14 @@ const evalBody = `
 const {
   CITIES, COMMERCIAL_SERVICES, RESIDENTIAL_SERVICES, SHOWER_SERVICES, ALL_SERVICES,
   FOGGY_CITIES, FOGGY_FAQS, BLOG_POSTS, WHY_CHOOSE_FACTS, COMPANY, COMPANY_SHORT,
-  PHONE, PHONE_HREF, MAX_TITLE_LEN, FAQ_COMMERCIAL_GLASS_DOOR_REPAIR,
+  PHONE, PHONE_HREF, MAX_TITLE_LEN, FAQ_COMMERCIAL_GLASS_DOOR_REPAIR, FAQ_COMMERCIAL_DOOR, FAQ_HOMEPAGE,
 } = new Function(evalBody)();
+
+// Mirrors App.jsx's DOOR_SERVICE_KEYS exactly.
+const DOOR_SERVICE_KEYS = new Set([
+  "commercial-door", "commercial-glass-door-repair", "door-closers",
+  "storefront-door-repair", "commercial-glass-door-replacement", "ada-door-repair",
+]);
 
 // --- Title builders, mirroring App.jsx's truncateTitle/generatedPageTitle/
 // servicePageTitle/cityPageTitle exactly (see App.jsx for the rationale) ---
@@ -254,6 +267,18 @@ function ctaSectionHtml(heading, body) {
 // HTML string instead of JSX, and without decorative photos (photos add no
 // crawlable information and JS replaces this markup on load regardless).
 
+// Mirrors App.jsx's genericServiceFaq exactly.
+function genericServiceFaq(svc) {
+  const name = svc.name.toLowerCase();
+  return [
+    { q: `Do you offer same-day ${name}?`, a: `Same-day service is available for most ${name} requests across Northern Virginia, Washington DC, and Maryland. Call ahead so we can confirm availability.` },
+    { q: "Are you licensed and insured?", a: "Yes, we are fully licensed and insured for all commercial and residential work." },
+    { q: "Do you offer 24/7 emergency service?", a: "Yes, for urgent glass damage we offer 24/7 emergency board-up to secure the opening until full repair can be completed." },
+    { q: "Do you work in Maryland and Washington DC, or just Virginia?", a: "We serve all of Northern Virginia, Washington DC, and Maryland." },
+    { q: "How do I get a quote?", a: `Call us at ${PHONE} or request a free estimate online. We provide a free, no-obligation on-site estimate before any work begins.` },
+  ];
+}
+
 function renderService(svc) {
   const otherServices = pickRotated(ALL_SERVICES.filter(s => s.key !== svc.key), 5, svc.key);
   const featuredLocations = pickRotated(generatedByService[svc.key] || [], 6, svc.key);
@@ -286,6 +311,9 @@ function renderService(svc) {
         <li>24/7 emergency service for urgent repairs</li>
         <li>Serving all of Northern Virginia${isResidential ? "" : ", Washington DC, and Maryland"}</li>
       </ul>
+      ${svc.key === "storefront-glass" ? `
+      <h2>Storefront Glass Repair in Washington, DC</h2>
+      <p>Washington DC's retail corridors and ground-floor commercial spaces — from downtown office-building storefronts to neighborhood retail strips — depend on intact storefront glass to stay open and secure. We provide storefront glass repair in DC for broken, cracked, or failed storefront glass panels, working within the District's building and historic-preservation requirements where they apply. Same-day service is available for most requests, and our <a href="/city/washington-dc/">Washington DC service area page</a> covers the full range of commercial glass work we handle there.</p>` : ""}
       <h2>Service Areas</h2>
       <p>We provide ${esc(svc.name.toLowerCase())} throughout Northern Virginia${isResidential ? "" : ", Washington DC, and Maryland"}, including:</p>
       ${pillsHtml(areaLinks, c => `${areaBasePath}/${c.key}`, c => c.name)}
@@ -293,6 +321,8 @@ function renderService(svc) {
       <h2>${esc(svc.name)} — Featured Locations</h2>
       <p>Read our local guides for ${esc(svc.name.toLowerCase())} in these communities:</p>
       ${linkListHtml(featuredLocations, p => `/pages/${p.slug}`, p => p.title)}` : ""}
+      <h2>Frequently Asked Questions</h2>
+      ${genericServiceFaq(svc).map(f => `<div style="margin-bottom:16px"><h3 style="font-size:15px;color:#0F4C81;margin-bottom:4px">${esc(f.q)}</h3><p>${esc(f.a)}</p></div>`).join("")}
       <h2>Related Services</h2>
       ${linkListHtml(otherServices, s => `/service/${s.key}`, s => s.name)}
     </div></div></div></section>
@@ -304,6 +334,11 @@ function renderService(svc) {
     description: `${svc.desc} Licensed, insured, and serving Northern Virginia, Washington DC, and Maryland. Free estimates — call ${PHONE}.`,
     schemas: [
       breadcrumbJsonLd(crumbs),
+      {
+        "@context": "https://schema.org",
+        "@type": "FAQPage",
+        mainEntity: genericServiceFaq(svc).map(f => ({ "@type": "Question", name: f.q, acceptedAnswer: { "@type": "Answer", text: f.a } })),
+      },
       {
         "@context": "https://schema.org",
         "@type": "Service",
@@ -332,6 +367,7 @@ function renderCommercialGlassDoorRepair(svc) {
       ${breadcrumbsHtml(crumbs)}
       <h1>Commercial Glass Door Repair in Northern Virginia, DC &amp; Maryland</h1>
       <p>Cracked, shattered, or fogged commercial glass door? We repair and replace storefront, entry, and interior commercial glass doors across Northern Virginia, Washington DC, and Maryland, with same-day service available and a free on-site estimate before any work begins.</p>
+      <p>Need more than just the glass? Our <a href="/service/commercial-door/">commercial door repair</a> page covers hardware, closers, hinges, and full door replacement for every door material.</p>
       <div class="cta-btns"><a href="${PHONE_HREF}" class="btn-primary">Call ${esc(PHONE)}</a><a href="/contact/" class="btn-secondary">Get Free Estimate</a></div>
     </div></div>
     <section class="section"><div class="container"><div class="service-content"><div class="service-body">
@@ -386,14 +422,6 @@ function renderCommercialGlassDoorRepair(svc) {
       breadcrumbJsonLd(crumbs),
       {
         "@context": "https://schema.org",
-        "@type": "LocalBusiness",
-        name: COMPANY,
-        telephone: PHONE,
-        url: SITE,
-        areaServed: ["Northern Virginia", "Washington, DC", "Maryland"],
-      },
-      {
-        "@context": "https://schema.org",
         "@type": "Service",
         serviceType: svc.name,
         name: svc.name,
@@ -412,10 +440,104 @@ function renderCommercialGlassDoorRepair(svc) {
   };
 }
 
+// Bespoke prerender for /service/commercial-door/ -- kept in sync by hand
+// with CommercialDoorPage in App.jsx (same sections/FAQ/schema).
+function renderCommercialDoor(svc) {
+  const otherServices = pickRotated(ALL_SERVICES.filter(s => s.key !== svc.key && s.key !== "commercial-glass-door-repair"), 5, svc.key);
+  const featuredLocations = pickRotated(generatedByService[svc.key] || [], 8, svc.key);
+  const crumbs = [{ label: "Home", to: "/" }, { label: "Commercial Glass Services", to: "/#commercial-glass-services" }, { label: svc.name, to: `/service/${svc.key}` }];
+  const cta = (heading) => ctaSectionHtml(heading, "Call now for a fast, free estimate — same-day service available.");
+  const body = `
+    <div class="page-hero"><div class="container">
+      ${breadcrumbsHtml(crumbs)}
+      <h1>Commercial Door Repair &amp; Commercial Glass Door Repair in Northern Virginia, DC &amp; Maryland</h1>
+      <p>All-brands commercial door repair — hardware, closers, hinges, pivots, and full door replacement for any door material, including glass, aluminum, steel, and wood — across Northern Virginia, Washington DC, and Maryland.</p>
+      <div class="cta-btns"><a href="${PHONE_HREF}" class="btn-primary">Call ${esc(PHONE)}</a><a href="/contact/" class="btn-secondary">Get Free Estimate</a></div>
+    </div></div>
+    <section class="section"><div class="container"><div class="service-content"><div class="service-body">
+      <h2>Commercial Door Repair</h2>
+      <p>Commercial doors take a beating — hundreds of open-close cycles a day, weather exposure, and hardware that wears out long before most building owners expect. We repair and replace commercial doors of every material: glass, aluminum, steel, and wood, for retail, office, and institutional properties throughout Northern Virginia, Washington DC, and Maryland.</p>
+      <p>Most commercial door calls involve one or more of the following:</p>
+      ${plainListHtml(["Door closers — repair or replacement of all major brands, including LCN, Norton, and Dorma", "Hinges and pivots — including heavy-duty continuous (piano) hinges for high-traffic doors", "Locks and panic bars — entry hardware repair and replacement", "Misaligned or dragging doors — frame and hardware adjustment so the door closes and latches correctly", "Full door replacement — when repair isn't the right call, we replace the entire door and frame"])}
+      <h2>Commercial Glass Door Repair</h2>
+      <p>A large share of the commercial doors we service are glass — storefront entries, interior partitions, and lobby doors. For glass-specific work, we handle:</p>
+      ${plainListHtml(["Storefront glass doors — aluminum-framed entry systems, the most common commercial glass door type", "Herculite / tempered glass doors — frameless all-glass doors used in upscale retail and office lobbies", "Pivots and closers on glass doors specifically, which require different hardware than standard aluminum or steel doors", "Patch fittings — the metal hardware bolted directly into frameless glass doors to hold closers, locks, and handles", "Glass replacement — cracked, shattered, or fogged glass panel replacement in any commercial glass door"])}
+      <p>For a deeper look at glass-specific repairs, see our dedicated <a href="/service/commercial-glass-door-repair/">commercial glass door repair</a> page — covering glass types, emergency board-up, and glass-door-specific FAQs in more detail.</p>
+      ${cta("Need commercial door repair?")}
+      <h2>All Brands, All Materials</h2>
+      <p>We service all major commercial door hardware brands and every common door material. Whether your building has aluminum storefront doors, heavy steel doors on a loading entrance, solid wood doors in an office interior, or frameless glass doors in a retail lobby, our technicians carry the parts and expertise to diagnose and fix the problem on the first visit in most cases.</p>
+      <h2>Emergency Board-Up</h2>
+      <p>A door that's been forced, shattered, or otherwise compromised is a security problem the moment it happens. Our <a href="/service/emergency-boardup/">emergency board-up service</a> secures the opening right away, available 24/7 across Northern Virginia, Washington DC, and Maryland, with same-day glass or door replacement in most cases once the correct materials are on hand.</p>
+      <h2>Why Choose Us?</h2>
+      ${plainListHtml(["Same-day service available for most requests", "Licensed and fully insured technicians", "Free, no-obligation on-site estimates", "All commercial door brands, hardware, and materials serviced", "24/7 emergency board-up for urgent repairs", "Serving all of Northern Virginia, Washington DC, and Maryland"])}
+      ${cta("Ready to schedule a repair?")}
+      <h2>Service Areas</h2>
+      <p>We provide commercial door repair throughout Northern Virginia, Washington DC, and Maryland, including:</p>
+      ${pillsHtml(CITIES, c => `/city/${c.key}`, c => c.name)}
+      ${featuredLocations.length > 0 ? `
+      <h2>Commercial Door Repair — Featured Locations</h2>
+      <p>Local guides for commercial door repair in these communities:</p>
+      ${linkListHtml(featuredLocations, p => `/pages/${p.slug}`, p => p.title)}` : ""}
+      <h2>Frequently Asked Questions</h2>
+      ${FAQ_COMMERCIAL_DOOR.map(f => `<div style="margin-bottom:16px"><h3 style="font-size:15px;color:#0F4C81;margin-bottom:4px">${esc(f.q)}</h3><p>${esc(f.a)}</p></div>`).join("")}
+      <h2>Related Services</h2>
+      ${linkListHtml([{ key: "commercial-glass-door-repair", name: "Commercial Glass Door Repair" }, ...otherServices], s => `/service/${s.key}`, s => s.name)}
+    </div></div></div></section>
+    ${cta("Need Commercial Door Repair?")}
+  `;
+  return {
+    path: `/service/${svc.key}`,
+    title: "Commercial Door & Glass Door Repair | Northern VA, DC & MD",
+    description: "Commercial door repair across Northern Virginia, Washington DC, and Maryland — hardware, closers, hinges, and glass doors, all brands and materials. Same-day service, free estimates.",
+    schemas: [
+      breadcrumbJsonLd(crumbs),
+      {
+        "@context": "https://schema.org",
+        "@type": "Service",
+        serviceType: svc.name,
+        name: svc.name,
+        description: svc.desc,
+        provider: { "@type": "LocalBusiness", name: COMPANY, telephone: PHONE, url: SITE },
+        areaServed: CITIES.map(c => `${c.name}, ${c.state}`),
+        url: `${SITE}${withSlash(`/service/${svc.key}`)}`,
+      },
+      {
+        "@context": "https://schema.org",
+        "@type": "FAQPage",
+        mainEntity: FAQ_COMMERCIAL_DOOR.map(f => ({ "@type": "Question", name: f.q, acceptedAnswer: { "@type": "Answer", text: f.a } })),
+      },
+    ],
+    body,
+  };
+}
+
+// Mirrors App.jsx's CITY_LOCAL_DETAIL exactly.
+const CITY_LOCAL_DETAIL = {
+  "alexandria": "Properties along King Street and the Old Town waterfront include historic storefronts subject to Alexandria's Board of Architectural Review guidelines, while newer retail development along Route 1 and in the Carlyle and Eisenhower Avenue areas uses standard modern storefront construction. We match glass and hardware to century-old frames in Old Town, and handle straightforward panel replacement in the city's newer commercial buildings.",
+  "arlington": "Rosslyn and Crystal City's high-rise office towers mean elevator-lobby glass partitions and large storefront systems at street level, while Ballston and Clarendon's retail corridors are mostly ground-floor shops in mixed-use residential buildings with steady foot traffic that puts real wear on storefront doors and glass.",
+  "fairfax": "The City of Fairfax's government office cluster near the county courthouse, medical offices along Fairfax Boulevard, and the retail centers near Old Town Fairfax all rely on us for commercial glass work, from secure entry doors at government buildings to storefront glass at retail strips.",
+  "leesburg": "Leesburg's historic downtown storefronts near the county courthouse fall under Old and Historic District design guidelines, while retail development along the Route 7 and Route 15 corridors outside downtown uses standard modern storefront construction. We handle historic-appropriate glass and hardware downtown, and straightforward replacement elsewhere.",
+  "fairfaxcounty": "Office parks and shopping centers along the Route 50 and Route 29 corridors, plus government buildings throughout the county, make up the bulk of our Fairfax County commercial glass work — we cover the full county, not just the incorporated City of Fairfax.",
+  "washington-dc": "From K Street corridor office towers to retail storefronts in neighborhoods like Dupont Circle, Georgetown, and Capitol Hill, DC commercial glass work spans modern curtain-wall systems downtown and historic-district-compliant storefront glass in older rowhouse-commercial corridors — we navigate both sets of District requirements.",
+};
+
+// Mirrors App.jsx's TOP_CITY_FAQ_KEYS / genericCityFaq exactly.
+const TOP_CITY_FAQ_KEYS = new Set(["arlington", "alexandria", "leesburg", "fairfax", "washington-dc"]);
+function genericCityFaq(city) {
+  return [
+    { q: `Do you offer same-day commercial glass repair in ${city.name}, ${city.state}?`, a: `Yes, same-day service is available for most requests in ${city.name}. Call ahead so we can confirm availability.` },
+    { q: "Are you licensed and insured?", a: "Yes, we are fully licensed and insured for all commercial and residential work." },
+    { q: "Do you offer 24/7 emergency board-up?", a: `Yes, 24/7 emergency board-up is available in ${city.name} to secure a broken storefront or door until full repair can be completed.` },
+    { q: "What types of commercial glass do you work with?", a: "Tempered, laminated, and insulated glass, across all major commercial door and storefront systems." },
+    { q: "How do I get a quote?", a: `Call us at ${PHONE} or request a free estimate online. We provide a free, no-obligation on-site estimate before any work begins.` },
+  ];
+}
+
 function renderCity(city) {
   const featuredServices = pickRotated(generatedByCity[city.key] || [], 6, city.key);
   const sameState = CITIES.filter(c => c.key !== city.key && c.state === city.state);
   const nearbyCities = pickRotated(sameState.length >= 4 ? sameState : CITIES.filter(c => c.key !== city.key), 8, city.key);
+  const nearest = nearestCities(city, CITIES, 3);
   const crumbs = [{ label: "Home", to: "/" }, { label: "Service Areas", to: "/#service-areas" }, { label: `${city.name}, ${city.state}`, to: `/city/${city.key}` }];
   const body = `
     <div class="page-hero"><div class="container">
@@ -426,7 +548,10 @@ function renderCity(city) {
     <section class="section"><div class="container"><div class="service-content"><div class="service-body">
       <h2>Commercial Glass Services in ${esc(city.name)}</h2>
       <p>Businesses in ${esc(city.name)} depend on clean, secure storefront glass to attract customers and protect their assets. Our commercial glass services in ${esc(city.name)} include everything from <a href="/service/emergency-boardup/">emergency board-up</a> to full storefront installation.</p>
+      ${city.key === "washington-dc" ? `<p>Need <a href="/service/storefront-glass/">storefront glass repair in DC</a> specifically? We work within the District's building and historic-preservation requirements for downtown and neighborhood retail storefronts alike.</p>` : ""}
       ${city.blurb ? `<p>${esc(city.blurb)}</p>` : ""}
+      ${CITY_LOCAL_DETAIL[city.key] ? `<p>${esc(CITY_LOCAL_DETAIL[city.key])}</p>` : ""}
+      ${nearest.length > 0 ? `<p>Also serving nearby: ${nearest.map(c => `<a href="/city/${c.key}/">${esc(c.name)}, ${esc(c.state)}</a>`).join(", ")}.</p>` : ""}
       ${linkListHtml(COMMERCIAL_SERVICES, s => `/service/${s.key}`, s => s.name)}
       <h2>Also Serving ${esc(city.name)} Homeowners</h2>
       <p>We also do residential glass work in ${esc(city.name)} — see our <a href="/foggy-window/">foggy window repair</a> services or <a href="/service/frameless-shower/">frameless shower doors</a>.</p>
@@ -440,20 +565,23 @@ function renderCity(city) {
         <li>Hundreds of completed jobs in ${esc(city.name)} and surrounding area</li>
       </ul>
       <p>Ready to get started? <a href="/contact/">Request a free quote</a> for your ${esc(city.name)} property, or call us for 24/7 <a href="/service/emergency-boardup/">emergency glass repair</a>.</p>
-      <p>If a storefront or entry door is the issue, our <a href="/service/commercial-glass-door-repair/">commercial glass door repair</a> team serves ${esc(city.name)} businesses with same-day service and free on-site estimates.</p>
+      <p>If a storefront or entry door is the issue, our <a href="/service/commercial-door/">commercial glass door repair</a> team serves ${esc(city.name)} businesses with same-day service and free on-site estimates.</p>
       ${featuredServices.length > 0 ? `
       <h2>Featured Services in ${esc(city.name)}</h2>
       <p>Local guides for glass repair services in ${esc(city.name)}:</p>
       ${linkListHtml(featuredServices, p => `/pages/${p.slug}`, p => p.title)}` : ""}
       <h2>Other Service Areas Near ${esc(city.name)}</h2>
       ${pillsHtml(nearbyCities, c => `/city/${c.key}`, c => c.name)}
+      ${TOP_CITY_FAQ_KEYS.has(city.key) ? `
+      <h2>Frequently Asked Questions</h2>
+      ${genericCityFaq(city).map(f => `<div style="margin-bottom:16px"><h3 style="font-size:15px;color:#0F4C81;margin-bottom:4px">${esc(f.q)}</h3><p>${esc(f.a)}</p></div>`).join("")}` : ""}
     </div></div></div></section>
     ${ctaSectionHtml(`Glass Repair in ${city.name}?`, `Call now for a free estimate. We're your local glass repair experts in ${city.name}, ${city.county}.`)}
   `;
   return {
     path: `/city/${city.key}`,
-    title: cityPageTitle(city.name, city.state),
-    description: `Commercial glass door & window repair in ${city.name}, ${city.state} — storefront glass, commercial doors, emergency board-up, and more. Licensed, insured, same-day service. Call ${PHONE}.`,
+    title: city.seoTitle || cityPageTitle(city.name, city.state),
+    description: city.seoDescription || `Commercial glass door & window repair in ${city.name}, ${city.state} — storefront glass, commercial doors, emergency board-up, and more. Licensed, insured, same-day service. Call ${PHONE}.`,
     schemas: [
       breadcrumbJsonLd(crumbs),
       {
@@ -464,6 +592,11 @@ function renderCity(city) {
         areaServed: { "@type": "City", name: `${city.name}, ${city.state}` },
         provider: { "@type": "LocalBusiness", name: COMPANY, telephone: PHONE, url: SITE },
         url: `${SITE}${withSlash(`/city/${city.key}`)}`,
+      },
+      TOP_CITY_FAQ_KEYS.has(city.key) && {
+        "@context": "https://schema.org",
+        "@type": "FAQPage",
+        mainEntity: genericCityFaq(city).map(f => ({ "@type": "Question", name: f.q, acceptedAnswer: { "@type": "Answer", text: f.a } })),
       },
     ],
     body,
@@ -493,6 +626,10 @@ function renderFoggyCity(city) {
       <h2>Why ${esc(city.name)} Homes See This So Often</h2>
       <p>${esc(city.housingNote)}</p>
       <p>The Northern Virginia climate — with its hot humid summers and cold winters — puts significant stress on window seals everywhere in the region. Once the hermetic seal of your insulated glass unit fails, outside humid air enters between the panes and creates that characteristic foggy, cloudy appearance. This is 100% a broken window seal issue, not dirty glass — the condensation can't be cleaned away because it's inside the sealed unit.</p>
+      ${city.key === "alexandria" ? `
+      <h2>Glass-Only Replacement vs. Full Window Replacement in Alexandria</h2>
+      <p>When an Alexandria homeowner searches for window replacement, the window itself is usually fine — it's the sealed glass unit inside the frame that's failed. <strong>Glass-only replacement</strong> means we remove just the foggy insulated glass unit and install a new one in your existing frame, which is faster and less expensive than replacing the whole window, and doesn't disturb existing trim, siding, or (in Old Town's historic district) the exterior appearance your property may be required to preserve.</p>
+      <p><strong>Full window replacement</strong> makes more sense when the frame itself is damaged, rotted, or no longer operates properly — not just when the glass is foggy. If your frame is sound, there's usually no reason to replace the entire window just to fix cloudy glass. We inspect the frame on-site and give you a straight recommendation either way, rather than defaulting to the more expensive option.</p>` : ""}
       ${faqHtml}
       <h2>Why ${esc(city.name)} Homeowners Choose Us</h2>
       <ul>
@@ -511,8 +648,8 @@ function renderFoggyCity(city) {
   `;
   return {
     path: `/foggy-city/${city.key}`,
-    title: `Foggy Window & Glass Repair in ${city.name}, VA`,
-    description: `Foggy or cloudy windows in ${city.name}, VA? We replace the failed insulated glass unit — no full window replacement needed. Serving ${city.landmarks}. Free estimates.`,
+    title: city.seoTitle || `Foggy Window & Glass Repair in ${city.name}, VA`,
+    description: city.seoDescription || `Foggy or cloudy windows in ${city.name}, VA? We replace the failed insulated glass unit — no full window replacement needed. Serving ${city.landmarks}. Free estimates.`,
     schemas: [
       breadcrumbJsonLd(crumbs),
       faq.length > 0 && {
@@ -576,7 +713,7 @@ function renderBlogIndex() {
     path: "/blog",
     title: `Glass Repair Tips & Resources | ${COMPANY} Blog`,
     description: "Helpful guides on commercial glass repair, emergency board-up, storefront glass, and shower doors for Northern Virginia, DC & Maryland business owners and homeowners.",
-    schemas: [],
+    schemas: [breadcrumbJsonLd([{ label: "Home", to: "/" }, { label: "Blog", to: "/blog" }])],
     body,
   };
 }
@@ -596,7 +733,40 @@ function renderGallery() {
     path: "/gallery",
     title: `Project Gallery | ${COMPANY} | ${PHONE}`,
     description: "Real commercial glass, storefront, emergency board-up, and residential window repair projects completed throughout Northern Virginia, Washington DC, and Maryland.",
-    schemas: [],
+    schemas: [breadcrumbJsonLd([{ label: "Home", to: "/" }, { label: "Gallery", to: "/gallery" }])],
+    body,
+  };
+}
+
+function renderAbout() {
+  const crumbs = [{ label: "Home", to: "/" }, { label: "About Us", to: "/about" }];
+  const body = `
+    <div class="page-hero"><div class="container">
+      ${breadcrumbsHtml(crumbs)}
+      <h1>About ${esc(COMPANY)}</h1>
+      <p>Plain facts about who we are, what we do, and where we work.</p>
+    </div></div>
+    <section class="section"><div class="container"><div class="service-content"><div class="service-body">
+      <h2>Who We Are</h2>
+      <p>${esc(COMPANY)} is a licensed and insured commercial and residential glass and door repair company serving Northern Virginia, Washington DC, and Maryland.</p>
+      <h2>What We Do</h2>
+      <p>We repair and replace commercial glass doors, storefront glass, commercial door hardware (closers, hinges, pivots, locks, panic bars), emergency board-up, and commercial window glass. On the residential side, we repair foggy and failed-seal double- and triple-pane windows, and install frameless shower doors and shower enclosures.</p>
+      <h2>What We Don't Do</h2>
+      <p>We don't sell or install new-construction window systems for ground-up builds, and we don't offer general contracting services outside of glass, door, and glazing work.</p>
+      <h2>Where We Work</h2>
+      <p>We serve commercial and residential properties throughout Northern Virginia, Washington DC, and Maryland, including Alexandria, Arlington, Fairfax, McLean, Tysons, Bethesda, and the surrounding communities listed on our <a href="/#service-areas">service areas</a> page.</p>
+      <h2>Licensed &amp; Insured</h2>
+      <p>We are licensed and insured for commercial and residential glass and door repair work.</p>
+      <h2>Contact</h2>
+      <p>Call <a href="${PHONE_HREF}">${esc(PHONE)}</a> or <a href="/contact/">request a free estimate online</a>.</p>
+    </div></div></div></section>
+    ${ctaSectionHtml("Have a Question?", "Call now or request a free estimate.")}
+  `;
+  return {
+    path: "/about",
+    title: `About Us | ${COMPANY}`,
+    description: `${COMPANY} provides commercial and residential glass and door repair throughout Northern Virginia, Washington DC, and Maryland. Licensed and insured. Call ${PHONE}.`,
+    schemas: [breadcrumbJsonLd(crumbs)],
     body,
   };
 }
@@ -635,7 +805,7 @@ function renderContact() {
     path: "/contact",
     title: `Contact Us | Free Estimate | ${COMPANY} | ${PHONE}`,
     description: "Request a free commercial or residential glass repair estimate in Northern Virginia, Washington DC, or Maryland. We typically respond within an hour during business hours.",
-    schemas: [],
+    schemas: [breadcrumbJsonLd([{ label: "Home", to: "/" }, { label: "Contact Us", to: "/contact" }])],
     body,
   };
 }
@@ -678,7 +848,7 @@ function renderFoggyWindow() {
 }
 
 function renderGeneratedPage(slug, entry) {
-  const { title, intro, sections = [], faq = [], cta, keyword, service, city } = entry;
+  const { title, intro, meta_description, sections = [], faq = [], cta, keyword, service, city } = entry;
   const svc = ALL_SERVICES.find(s => s.key === service);
   const isResidentialSvc = RESIDENTIAL_SERVICES.some(s => s.key === service);
   const foggyCityObj = isResidentialSvc ? FOGGY_CITIES.find(c => c.key === city) : null;
@@ -712,6 +882,7 @@ function renderGeneratedPage(slug, entry) {
         ${svc ? `Learn more about our <a href="/service/${esc(svc.key)}/">${esc(svc.name.toLowerCase())}</a> services. ` : ""}
         ${cityObj && cityPath ? `See everything we offer throughout <a href="${esc(cityPath)}">${esc(cityObj.name)}, ${esc(cityObj.state || "VA")}</a>. ` : ""}
         ${emergencyService && service !== emergencyService.key ? `Need immediate service? Visit our <a href="/service/${esc(emergencyService.key)}/">Emergency Commercial Glass Repair</a> page. ` : ""}
+        ${DOOR_SERVICE_KEYS.has(service) && service !== "commercial-door" ? `For hardware, closers, and full door replacement, see our <a href="/service/commercial-door/">commercial glass door repair</a> page. ` : ""}
         Ready to get started? <a href="/contact/">Request a free quote</a> and we'll get back to you fast.
       </p>
       ${otherLocations.length > 0 && svc ? `<h2>More ${esc(svc.name)} Locations</h2>${linkListHtml(otherLocations, p => `/pages/${p.slug}`, p => p.title)}` : ""}
@@ -721,7 +892,7 @@ function renderGeneratedPage(slug, entry) {
   return {
     path: `/pages/${slug}`,
     title: generatedPageTitle(title),
-    description: intro || (sections[0] && sections[0].body) || `${title} — serving Northern Virginia, Washington DC, and Maryland. Call ${PHONE} for a free estimate.`,
+    description: meta_description || intro || (sections[0] && sections[0].body) || `${title} — serving Northern Virginia, Washington DC, and Maryland. Call ${PHONE} for a free estimate.`,
     schemas: [
       breadcrumbJsonLd(crumbs),
       svc && {
@@ -729,7 +900,7 @@ function renderGeneratedPage(slug, entry) {
         "@type": "Service",
         serviceType: svc.name,
         name: title,
-        description: intro || svc.desc,
+        description: meta_description || intro || svc.desc,
         provider: { "@type": "LocalBusiness", name: COMPANY, telephone: PHONE, url: SITE },
         areaServed: cityObj ? `${cityObj.name}, ${cityObj.state || "VA"}` : CITIES.map(c => `${c.name}, ${c.state}`),
         url: `${SITE}${withSlash(`/pages/${slug}`)}`,
@@ -793,13 +964,24 @@ function renderHome() {
       ${linkListHtml(BLOG_POSTS.slice(0, 3), p => `/blog/${p.key}`, p => p.title)}
       <p><a href="/blog/">View all articles</a> · <a href="/gallery/">View project gallery</a></p>
     </div></section>
+    <section class="section"><div class="container">
+      <h2>Frequently Asked Questions</h2>
+      ${FAQ_HOMEPAGE.map(f => `<div style="margin-bottom:16px"><h3 style="font-size:15px;color:#0F4C81;margin-bottom:4px">${esc(f.q)}</h3><p>${esc(f.a)}</p></div>`).join("")}
+      <p>Want more detail on who we are and what we do? <a href="/about/">Read more about us</a>.</p>
+    </div></section>
     ${ctaSectionHtml("Ready to Get Started?", "Call now or request a free estimate. We serve all of Northern Virginia, Washington DC, and Maryland with fast, professional glass repair.")}
   `;
   return {
     path: "/",
     title: `${COMPANY} | Northern Virginia, DC & Maryland | ${PHONE}`,
     description: `Commercial glass door & window repair throughout Northern Virginia, Washington DC, and Maryland — storefront glass, commercial doors, emergency board-up, tempered & insulated glass. Licensed, insured, same-day service. Call ${PHONE}.`,
-    schemas: [],
+    schemas: [
+      {
+        "@context": "https://schema.org",
+        "@type": "FAQPage",
+        mainEntity: FAQ_HOMEPAGE.map(f => ({ "@type": "Question", name: f.q, acceptedAnswer: { "@type": "Answer", text: f.a } })),
+      },
+    ],
     body,
   };
 }
@@ -857,10 +1039,30 @@ function writeFile(routePath, html) {
   writeFileSync(path.join(outDir, "index.html"), html);
 }
 
+// Sitewide LocalBusiness entity, injected on every single route (see
+// writeRoute below) so it's present once per page regardless of what other
+// schema that page adds. Service-area business -- no streetAddress until a
+// real one is supplied. openingHours and sameAs (Google Business Profile,
+// Yelp, Facebook) are deliberately omitted rather than filled with
+// placeholder text: an invented value in live structured data is worse than
+// an absent optional property. See PR description for these as TODOs.
+const SITE_LOCAL_BUSINESS_SCHEMA = {
+  "@context": "https://schema.org",
+  "@type": "LocalBusiness",
+  name: COMPANY,
+  telephone: "+1-202-929-2890",
+  url: SITE,
+  areaServed: [
+    "Northern Virginia", "Washington, DC", "Maryland",
+    ...CITIES.map(c => `${c.name}, ${c.state}`),
+    ...FOGGY_CITIES.map(c => `${c.name}, VA`),
+  ],
+};
+
 function writeRoute({ path: routePath, title, description, schemas, body }) {
   const finalPath = withSlash(routePath);
   let html = injectHead(template, { title, description, canonicalPath: finalPath, robots: "index, follow" });
-  html = injectJsonLd(html, schemas);
+  html = injectJsonLd(html, [SITE_LOCAL_BUSINESS_SCHEMA, ...(schemas || [])]);
   html = injectBody(html, body);
   writeFile(finalPath, html);
 }
@@ -874,17 +1076,57 @@ for (const [slug, entry] of Object.entries(generatedPages)) {
   generatedSlugs.push(slug);
   written++;
 }
-for (const svc of ALL_SERVICES) { writeRoute(svc.key === "commercial-glass-door-repair" ? renderCommercialGlassDoorRepair(svc) : renderService(svc)); written++; }
+for (const svc of ALL_SERVICES) {
+  const renderFn = svc.key === "commercial-glass-door-repair" ? renderCommercialGlassDoorRepair
+    : svc.key === "commercial-door" ? renderCommercialDoor
+    : renderService;
+  writeRoute(renderFn(svc));
+  written++;
+}
 for (const city of CITIES) { writeRoute(renderCity(city)); written++; }
 for (const city of FOGGY_CITIES) { writeRoute(renderFoggyCity(city)); written++; }
 for (const post of BLOG_POSTS) { writeRoute(renderBlogPost(post)); written++; }
 writeRoute(renderBlogIndex()); written++;
 writeRoute(renderGallery()); written++;
 writeRoute(renderContact()); written++;
+writeRoute(renderAbout()); written++;
 writeRoute(renderFoggyWindow()); written++;
 writeRoute(renderHome()); written++;
 
-console.log(`prerender-seo: wrote ${written} static route HTML files (${generatedSlugs.length} from src/data/pages/*.json, ${ALL_SERVICES.length} services, ${CITIES.length} cities, ${FOGGY_CITIES.length} foggy-cities, ${BLOG_POSTS.length} blog posts, 5 static singles incl. homepage)`);
+// --- /llms.txt -- generated from live data so it can never drift from the
+// real service/city lists, unlike a hand-maintained static file would.
+function writeLlmsTxt() {
+  const lines = [
+    `# ${COMPANY}`,
+    "",
+    `> Commercial and residential glass and door repair serving Northern Virginia, Washington DC, and Maryland. Licensed and insured. Phone: ${PHONE}.`,
+    "",
+    "## Commercial Services",
+    ...COMMERCIAL_SERVICES.map(s => `- [${s.name}](${SITE}/service/${s.key}/): ${s.desc}`),
+    "",
+    "## Residential Services",
+    ...RESIDENTIAL_SERVICES.map(s => `- [${s.name}](${SITE}/service/${s.key}/): ${s.desc}`),
+    "",
+    "## Shower Door Services",
+    ...SHOWER_SERVICES.map(s => `- [${s.name}](${SITE}/service/${s.key}/): ${s.desc}`),
+    "",
+    "## Commercial Service Areas",
+    ...CITIES.map(c => `- [${c.name}, ${c.state}](${SITE}/city/${c.key}/): Commercial glass and door repair in ${c.name}, ${c.state}.`),
+    "",
+    "## Residential (Foggy Window) Service Areas",
+    ...FOGGY_CITIES.map(c => `- [${c.name}, VA](${SITE}/foggy-city/${c.key}/): Foggy and failed-seal window glass repair in ${c.name}, VA.`),
+    "",
+    "## Other Pages",
+    `- [About Us](${SITE}/about/): Company facts -- who we are, what we do, where we work.`,
+    `- [Contact](${SITE}/contact/): Request a free estimate.`,
+    `- [Project Gallery](${SITE}/gallery/): Completed job photos.`,
+    "",
+  ];
+  writeFileSync(path.join(distDir, "llms.txt"), lines.join("\n"));
+}
+writeLlmsTxt();
+
+console.log(`prerender-seo: wrote ${written} static route HTML files (${generatedSlugs.length} from src/data/pages/*.json, ${ALL_SERVICES.length} services, ${CITIES.length} cities, ${FOGGY_CITIES.length} foggy-cities, ${BLOG_POSTS.length} blog posts, 6 static singles incl. homepage and about)`);
 
 // --- Real static 404 (see netlify.toml / public/_redirects: the catch-all
 // now points here with a genuine 404 status, instead of soft-404ing every
