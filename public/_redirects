@@ -9,17 +9,34 @@
 
 # Every route's canonical tag, sitemap entry, and internal link already point
 # at the trailing-slash form (see withSlash() in scripts/prerender-seo.js and
-# src/App.jsx). Netlify's own static-asset server already 301s a bare path to
-# its slash form whenever it resolves to `<path>/index.html` (confirmed live:
-# every bare /city|/foggy-city|/pages|/service URL already redirects, even
-# ones never listed here) -- but that platform behavior isn't something this
-# repo controls or can guarantee long-term, so these :placeholder rules make
-# it explicit and guaranteed in-repo for all four prerendered route types,
-# present and future pages alike. `:name` matches exactly one path segment,
-# so `/city/:city` matches `/city/foo` but never `/city/foo/` -- no loop risk.
-/city/:city              /city/:city/              301!
-/foggy-city/:city        /foggy-city/:city/        301!
-/service/:svc            /service/:svc/            301!
-/pages/:slug             /pages/:slug/             301!
+# src/App.jsx) -- but nothing previously forced the bare path to redirect
+# there at the HTTP level, so Netlify served identical content at both paths
+# with 200 OK. Google Search Console confirmed both forms indexed and
+# reporting impressions separately for these pages. These explicit 301s give
+# each pair one canonical URL instead of waiting on Google to reconcile two
+# live 200s on its own.
+#
+# IMPORTANT: do NOT replace this explicit list with a `:placeholder` pattern
+# like `/city/:city  /city/:city/  301!` -- that was tried once and caused a
+# site-wide infinite redirect loop in production: Netlify's _redirects
+# matcher ignores the trailing slash when matching, so a `:placeholder` FROM
+# pattern with no trailing slash matches the ALREADY-slashed URL too, and
+# redirects it to itself forever. Netlify's own static-asset server already
+# 301s every bare path to its slash form automatically (confirmed live, for
+# every /city|/foggy-city|/pages|/service URL, not just the ones below) --
+# these explicit entries exist only for the specific legacy pages Google had
+# indexed both ways; there is no safe general-pattern version of this rule.
+/city/springfield                                  /city/springfield/                                  301!
+/city/arlington                                     /city/arlington/                                     301!
+/city/chantilly                                     /city/chantilly/                                     301!
+/city/fallschurch                                   /city/fallschurch/                                   301!
+/city/tysons                                        /city/tysons/                                        301!
+/service/storefront-door-repair                     /service/storefront-door-repair/                     301!
+/service/commercial-window-replacement              /service/commercial-window-replacement/              301!
+/service/aluminum-storefront                        /service/aluminum-storefront/                        301!
+/pages/tempered-glass-storefront-arlington          /pages/tempered-glass-storefront-arlington/          301!
+/pages/glass-curtain-wall-repair-arlington          /pages/glass-curtain-wall-repair-arlington/          301!
+/pages/office-glass-alexandria                      /pages/office-glass-alexandria/                      301!
+/pages/storefront-glass-repair-arlington            /pages/storefront-glass-repair-arlington/            301!
 
 /*              /404.html       404
