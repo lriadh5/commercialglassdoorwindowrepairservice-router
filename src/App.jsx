@@ -276,6 +276,27 @@ const P = {
   real_service_van1: "/images/real-service-van-1.jpg",
   real_glass_wall1: "/images/real-glass-wall-partition-1.jpg",
   real_glass_wall2: "/images/real-glass-wall-partition-2.jpg",
+  // Additional real completed-job photos submitted by the owner (Dec 2026 batch).
+  real_taco_shop1: "/images/real-storefront-glass-door-taco-shop-1.jpg",
+  real_storefront_progress1: "/images/real-storefront-door-repair-in-progress-1.jpg",
+  real_door_finished1: "/images/real-commercial-glass-door-install-finished-1.jpg",
+  real_storefront_retail1: "/images/real-commercial-storefront-glass-door-retail-1.jpg",
+  real_door_repair_progress2: "/images/real-commercial-door-repair-in-progress-1.jpg",
+  real_door_dc_office1: "/images/real-commercial-glass-door-dc-office-1.jpg",
+  real_foggy_glass1: "/images/real-foggy-glass-door-panic-bar-1.jpg",
+  real_door_retail2: "/images/real-commercial-glass-door-retail-2.jpg",
+  real_window_retail1: "/images/real-commercial-storefront-window-retail-1.jpg",
+  real_res_front_door1: "/images/real-residential-front-door-glass-1.jpg",
+  real_res_patio_door1: "/images/real-residential-patio-door-install-1.jpg",
+  real_res_front_door2: "/images/real-residential-front-door-glass-2.jpg",
+  real_res_patio_door2: "/images/real-residential-patio-door-install-2.jpg",
+  real_res_window_repair1: "/images/real-residential-window-repair-in-progress-1.jpg",
+  real_door_retail3: "/images/real-commercial-glass-door-retail-3.jpg",
+  real_door_dealership1: "/images/real-commercial-storefront-glass-door-dealership-1.jpg",
+  real_door_retail4: "/images/real-commercial-glass-door-retail-4.jpg",
+  real_door_hardware1: "/images/real-door-hardware-hinge-detail-1.jpg",
+  real_door_office_lobby1: "/images/real-commercial-glass-door-office-lobby-1.jpg",
+  real_door_studio1: "/images/real-commercial-storefront-glass-door-studio-1.jpg",
 };
 
 // Every photo in public/images/ has a matching .webp (same basename) baked
@@ -414,6 +435,11 @@ const COMMERCIAL_SERVICES = [
   { key: "tempered-glass", name: "Tempered Glass Repair & Replacement", desc: "Code-compliant tempered safety glass replacement for storefronts, doors, and commercial glazing that requires impact-resistant glass." },
   { key: "laminated-safety-glass", name: "Laminated Safety Glass Replacement", desc: "Laminated safety glass replacement for storefronts and commercial openings where impact resistance and sound control matter." },
   { key: "commercial-insulated-glass", name: "Commercial Insulated Glass Replacement", desc: "Replacement of failed or damaged insulated glass units (IGUs) in commercial storefronts, curtain walls, and office buildings." },
+  { key: "glass-railing", name: "Glass Railing Installation", desc: "Installation and repair of glass railing and guardrail systems for balconies, stairways, and commercial interiors throughout Northern Virginia, Washington DC, and Maryland." },
+  { key: "curtain-wall-repair", name: "Glass Curtain Wall Repair", desc: "Repair and maintenance of commercial glass curtain wall systems for office towers and large commercial facades throughout Northern Virginia, Washington DC, and Maryland." },
+  { key: "ada-door-repair", name: "ADA Door Repair", desc: "Repair and adjustment of ADA-compliant commercial door hardware — automatic operators, lowered thresholds, and accessible clearances — throughout Northern Virginia, Washington DC, and Maryland." },
+  { key: "panic-bar-repair", name: "Panic Bar Repair", desc: "Repair and replacement of panic bar and exit device hardware on commercial doors, keeping emergency egress code-compliant throughout Northern Virginia, Washington DC, and Maryland." },
+  { key: "skylight-replacement", name: "Skylight Replacement", desc: "Replacement of cracked, leaking, or fogged commercial skylights throughout Northern Virginia, Washington DC, and Maryland." },
 ];
 
 const RESIDENTIAL_SERVICES = [
@@ -1902,6 +1928,11 @@ function CommercialGlassDoorRepairPage({ svc, setPage }) {
                 <PhotoBox label="Close-up of commercial door closer hardware bracket" style={{ minHeight: 180, borderRadius: 8 }} src={P.real_door_closer_bracket1} />
               </div>
 
+              <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12, margin: "24px 0" }}>
+                <PhotoBox label="Heavily fogged commercial glass door panel before replacement" style={{ minHeight: 180, borderRadius: 8 }} src={P.real_foggy_glass1} />
+                <PhotoBox label="Finished commercial glass entrance door replacement, Washington DC" style={{ minHeight: 180, borderRadius: 8 }} src={P.real_door_dc_office1} />
+              </div>
+
               <h2>Industries We Serve</h2>
               <p>We repair commercial glass doors for a wide range of property types throughout Northern Virginia, Washington DC, and Maryland — anywhere a glass entrance needs to stay secure and presentable for customers, patients, students, or tenants.</p>
               <ul>
@@ -2136,6 +2167,11 @@ function CommercialDoorPage({ svc, setPage }) {
               <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12, margin: "24px 0" }}>
                 <PhotoBox label="Service van arriving for a commercial door repair job" style={{ minHeight: 180, borderRadius: 8 }} src={P.real_service_van1} />
                 <PhotoBox label="Commercial door closer hardware detail" style={{ minHeight: 180, borderRadius: 8 }} src={P.real_door_closer_bracket1} />
+              </div>
+
+              <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12, margin: "24px 0" }}>
+                <PhotoBox label="Commercial door hinge and hardware detail" style={{ minHeight: 180, borderRadius: 8 }} src={P.real_door_hardware1} />
+                <PhotoBox label="Finished commercial storefront glass door repair" style={{ minHeight: 180, borderRadius: 8 }} src={P.real_taco_shop1} />
               </div>
 
               <h2>Why Choose Us?</h2>
@@ -3330,6 +3366,11 @@ const SERVICE_IMAGE_POOLS = {
   "office-glass": ["sf7", "sf8", "act5", "act6"],
   "commercial-window-replacement": ["sf1", "sf9", "sf10", "act2", "act4"],
   "commercial-insulated-glass": ["sf2", "sf9", "sf10", "act2", "act4"],
+  "glass-railing": ["sf6", "sf7", "sf8", "act5", "act6"],
+  "curtain-wall-repair": ["sf1", "sf9", "sf10", "act2", "act4"],
+  "ada-door-repair": ["dr1", "dr3", "dr5", "dr7"],
+  "panic-bar-repair": ["dr2", "dr4", "dr6", "dr8"],
+  "skylight-replacement": ["sf2", "sf9", "sf10", "act2"],
   "tempered-glass": ["sf3", "sf4", "act1", "act7"],
   "laminated-safety-glass": ["sf4", "sf5", "act1", "act7"],
   "commercial-door": ["dr1", "dr2", "dr3", "dr4", "dr5", "dr6", "dr7", "dr8"],
@@ -3395,6 +3436,7 @@ const WHY_CHOOSE_FACTS = [
 const DOOR_SERVICE_KEYS = new Set([
   "commercial-door", "commercial-glass-door-repair", "door-closers",
   "storefront-door-repair", "commercial-glass-door-replacement", "ada-door-repair",
+  "panic-bar-repair",
 ]);
 
 function GeneratedPageRoute({ setPage }) {
