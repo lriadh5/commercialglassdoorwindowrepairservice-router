@@ -435,6 +435,11 @@ const COMMERCIAL_SERVICES = [
   { key: "tempered-glass", name: "Tempered Glass Repair & Replacement", desc: "Code-compliant tempered safety glass replacement for storefronts, doors, and commercial glazing that requires impact-resistant glass." },
   { key: "laminated-safety-glass", name: "Laminated Safety Glass Replacement", desc: "Laminated safety glass replacement for storefronts and commercial openings where impact resistance and sound control matter." },
   { key: "commercial-insulated-glass", name: "Commercial Insulated Glass Replacement", desc: "Replacement of failed or damaged insulated glass units (IGUs) in commercial storefronts, curtain walls, and office buildings." },
+  { key: "glass-railing", name: "Glass Railing Installation", desc: "Installation and repair of glass railing and guardrail systems for balconies, stairways, and commercial interiors throughout Northern Virginia, Washington DC, and Maryland." },
+  { key: "curtain-wall-repair", name: "Glass Curtain Wall Repair", desc: "Repair and maintenance of commercial glass curtain wall systems for office towers and large commercial facades throughout Northern Virginia, Washington DC, and Maryland." },
+  { key: "ada-door-repair", name: "ADA Door Repair", desc: "Repair and adjustment of ADA-compliant commercial door hardware — automatic operators, lowered thresholds, and accessible clearances — throughout Northern Virginia, Washington DC, and Maryland." },
+  { key: "panic-bar-repair", name: "Panic Bar Repair", desc: "Repair and replacement of panic bar and exit device hardware on commercial doors, keeping emergency egress code-compliant throughout Northern Virginia, Washington DC, and Maryland." },
+  { key: "skylight-replacement", name: "Skylight Replacement", desc: "Replacement of cracked, leaking, or fogged commercial skylights throughout Northern Virginia, Washington DC, and Maryland." },
 ];
 
 const RESIDENTIAL_SERVICES = [
@@ -3361,6 +3366,11 @@ const SERVICE_IMAGE_POOLS = {
   "office-glass": ["sf7", "sf8", "act5", "act6"],
   "commercial-window-replacement": ["sf1", "sf9", "sf10", "act2", "act4"],
   "commercial-insulated-glass": ["sf2", "sf9", "sf10", "act2", "act4"],
+  "glass-railing": ["sf6", "sf7", "sf8", "act5", "act6"],
+  "curtain-wall-repair": ["sf1", "sf9", "sf10", "act2", "act4"],
+  "ada-door-repair": ["dr1", "dr3", "dr5", "dr7"],
+  "panic-bar-repair": ["dr2", "dr4", "dr6", "dr8"],
+  "skylight-replacement": ["sf2", "sf9", "sf10", "act2"],
   "tempered-glass": ["sf3", "sf4", "act1", "act7"],
   "laminated-safety-glass": ["sf4", "sf5", "act1", "act7"],
   "commercial-door": ["dr1", "dr2", "dr3", "dr4", "dr5", "dr6", "dr7", "dr8"],
@@ -3426,6 +3436,7 @@ const WHY_CHOOSE_FACTS = [
 const DOOR_SERVICE_KEYS = new Set([
   "commercial-door", "commercial-glass-door-repair", "door-closers",
   "storefront-door-repair", "commercial-glass-door-replacement", "ada-door-repair",
+  "panic-bar-repair",
 ]);
 
 function GeneratedPageRoute({ setPage }) {
